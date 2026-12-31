@@ -127,7 +127,7 @@ export function generateWordQuestion(levelId) {
     const item = CVC_WORDS[Math.floor(Math.random() * CVC_WORDS.length)];
     const distractors = shuffle(CVC_WORDS.filter((x) => x.word !== item.word)).slice(0, 3).map((x) => x.word);
     return {
-      prompt: `Find the word: "${item.word}"`,
+      prompt: `Find the word for this picture!`,
       spoken: `Find the word: ${item.word}!`,
       visual: item.icon,
       answer: item.word,
@@ -171,7 +171,7 @@ export function generateWordQuestion(levelId) {
     const word = SIGHT_WORDS[Math.floor(Math.random() * SIGHT_WORDS.length)];
     const distractors = shuffle(SIGHT_WORDS.filter((w) => w !== word)).slice(0, 3);
     return {
-      prompt: `Listen & tap the sight word!`,
+      prompt: `Listen & tap your sight word!`,
       spoken: `Tap the word: ${word}.`,
       visual: "🔊 Listen!",
       answer: word,

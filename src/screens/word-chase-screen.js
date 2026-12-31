@@ -10,6 +10,28 @@ function esc(s) {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+export const WRONG_ANSWER_PENALTY_PCT = 10;
+
+/**
+ * Pure race-state calculator for Word Quest Chase encounters.
+ * Wrong answers add `penaltyPct` so the monster visibly surges closer.
+ */
+export function computeWordRaceState({
+  solved = 0,
+  needed = 5,
+  elapsedSec = 0,
+  paceSec = 34,
+  penaltyPct = 0,
+  finished = false
+}) {
+  const runnerPct = Math.min(100, (solved / Math.max(1, needed)) * 100);
+  const rawChaser = (elapsedSec / Math.max(1, paceSec)) * 100 - 28 + penaltyPct;
+  const chaserPct = Math.min(100, Math.max(0, rawChaser));
+  const caught = !finished && (elapsedSec > 8 || penaltyPct > 0) && rawChaser >= runnerPct && runnerPct < 100;
+  const won = runnerPct >= 100 && !caught;
+  return { runnerPct, rawChaser, chaserPct, caught, won };
+}
+
 export function renderWordChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip) {
   const profile = ctx.getActiveProfile();
   if (!profile) { ctx.goHome(); return () => {}; }
@@ -23,6 +45,10 @@ export function renderWordChaseScreen(rootEl, ctx, levelId, monsterObj, openingQ
   let solved = 0;
   let errors = 0;
   let streak = 0;
+  let targetPenaltyPct = 0;
+  let displayPenaltyPct = 0;
+  let lungeUntil = 0;
+  let lastFrameTs = 0;
   let startedAt = Date.now();
   let finished = false;
   let caughtState = false;
@@ -35,12 +61,16 @@ export function renderWordChaseScreen(rootEl, ctx, levelId, monsterObj, openingQ
   }
 
   function getRace() {
-    const runnerPct = Math.min(100, (solved / needed) * 100);
-    const elapsed = (Date.now() - startedAt) / 1000;
-    const rawChaser = (elapsed / getPaceSec()) * 100 - 28;
-    const chaserPct = Math.min(100, Math.max(0, rawChaser));
-    const caught = !finished && elapsed > 8 && rawChaser >= runnerPct && runnerPct < 100;
-    return { runnerPct, chaserPct, caught: caughtState || caught };
+    const elapsedSec = (Date.now() - startedAt) / 1000;
+    const res = computeWordRaceState({
+      solved,
+      needed,
+      elapsedSec,
+      paceSec: getPaceSec(),
+      penaltyPct: displayPenaltyPct,
+      finished
+    });
+    return { ...res, caught: caughtState || res.caught };
   }
 
   function buildHtml() {
@@ -73,6 +103,7 @@ export function renderWordChaseScreen(rootEl, ctx, levelId, monsterObj, openingQ
         </div>
         <div id="qPrompt" style="font-family:var(--font-mono);font-size:clamp(15px,2.8vw,20px);font-weight:900;white-space:pre-line;max-width:640px;margin:0 auto 12px;line-height:1.45;"></div>
         <div id="qChoices" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:520px;margin:0 auto;"></div>
+        <div id="qFeedback" style="font-family:var(--font-mono);font-size:12px;color:var(--ink-muted);min-height:18px;margin-top:8px;"></div>
       </div>
     `;
   }
@@ -86,11 +117,13 @@ export function renderWordChaseScreen(rootEl, ctx, levelId, monsterObj, openingQ
   const qPrompt = rootEl.querySelector("#qPrompt");
   const qVisual = rootEl.querySelector("#qVisual");
   const qChoices = rootEl.querySelector("#qChoices");
+  const qFeedback = rootEl.querySelector("#qFeedback");
 
   function renderQuestion() {
     hudStep.textContent = `${solved} / ${needed}`;
     qVisual.textContent = currentQ.visual || "";
     qPrompt.textContent = currentQ.prompt;
+    if (qFeedback) qFeedback.textContent = "";
     qChoices.innerHTML = currentQ.choices
       .map(
         (ch) => `<button type="button" class="btn btn-gold" data-choice="${esc(ch)}" style="font-size:clamp(17px,3.2vw,23px);padding:15px 12px;justify-content:center;font-weight:900;">${esc(ch)}</button>`
@@ -114,12 +147,15 @@ export function renderWordChaseScreen(rootEl, ctx, levelId, monsterObj, openingQ
     } else {
       errors += 1;
       streak = 0;
+      targetPenaltyPct += WRONG_ANSWER_PENALTY_PCT;
+      lungeUntil = performance.now() + 450;
       gameAudio.playKeyMiss();
       if (btnEl) {
         btnEl.style.background = "var(--coral)";
         btnEl.style.color = "#fff";
         setTimeout(() => { btnEl.style.background = ""; btnEl.style.color = ""; }, 320);
       }
+      if (qFeedback) qFeedback.textContent = `Whoa! ${monsterObj.name} got closer! Try again!`;
       gameTts.speak("Almost! Try another word!");
     }
   }
@@ -223,6 +259,11 @@ export function renderWordChaseScreen(rootEl, ctx, levelId, monsterObj, openingQ
 
   function drawArena(ts) {
     const t = ts / 1000;
+    const dt = lastFrameTs ? Math.min(0.1, (ts - lastFrameTs) / 1000) : 0.016;
+    lastFrameTs = ts;
+    if (displayPenaltyPct < targetPenaltyPct) {
+      displayPenaltyPct = Math.min(targetPenaltyPct, displayPenaltyPct + dt * 32);
+    }
     const race = getRace();
     if (!finished && race.caught) handleCaught();
 
@@ -244,9 +285,17 @@ export function renderWordChaseScreen(rootEl, ctx, levelId, monsterObj, openingQ
     gctx.fillRect(finishX + 5, groundY - 82, 34, 24);
     drawStarIcon(gctx, finishX + 22, groundY - 70, 9);
 
-    const startX = 130;
+    const startX = 185;
     const heroX = startX + (finishX - startX - 24) * (race.runnerPct / 100);
-    const chaserX = Math.max(46, heroX - Math.max(24, (race.runnerPct - race.chaserPct) * 5.2 + 78));
+    const gap = Math.max(0, race.runnerPct - race.rawChaser);
+    const chaserX = Math.max(46, heroX - Math.max(22, gap * 3.8 + 26));
+
+    if (performance.now() < lungeUntil) {
+      gctx.fillStyle = "#ef4444";
+      for (let i = 0; i < 3; i++) {
+        gctx.fillRect(chaserX - 54 - i * 8, groundY - 44 + i * 12, 22, 4);
+      }
+    }
 
     if (streak >= 2) {
       ["#ef4444", "#f59e0b", "#10b981", "#3b82f6", "#a855f7"].forEach((c, i) => {

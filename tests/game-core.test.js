@@ -6,6 +6,7 @@ import { GAME_CONFIG } from "../src/config.js";
 import { LEVELS, generateWordQuestion } from "../src/data/word-levels.js";
 import { generateLevelMaze, findPath } from "../src/maze-gen.js";
 import { createProfile, loadState, setResumeScene, addHallOfFameEntry, STORAGE_KEY } from "../src/storage.js";
+import { computeWordRaceState, WRONG_ANSWER_PENALTY_PCT } from "../src/screens/word-chase-screen.js";
 
 function makeMemStorage() {
   const map = new Map();
@@ -49,4 +50,28 @@ test("profile & Hall of Fame storage", () => {
   assert.equal(loadState(mem).resumeScene.screen, "maze");
   addHallOfFameEntry({ name: "Rosie", heroId: "rosie", stars: 25, levelReached: 7, levelName: "Storybook Keep", outcome: "victory" }, mem);
   assert.equal(loadState(mem).hallOfFame[0].stars, 25);
+});
+
+test("picture/listening levels do not reveal the answer word in prompt text, while still speaking it", () => {
+  for (const id of ["cvc", "blends", "sight"]) {
+    for (let i = 0; i < 20; i++) {
+      const q = generateWordQuestion(id);
+      const wordRe = new RegExp(`\\b${q.answer}\\b`, "i");
+      assert.equal(
+        wordRe.test(q.prompt),
+        false,
+        `Prompt "${q.prompt}" should not reveal answer "${q.answer}" in ${id}`
+      );
+      assert.ok(q.spoken.toLowerCase().includes(q.answer.toLowerCase()), `Spoken TTS should still say "${q.answer}"`);
+    }
+  }
+});
+
+test("wrong answers advance the monster closer and can catch the player", () => {
+  const base = computeWordRaceState({ solved: 0, needed: 5, elapsedSec: 2, paceSec: 60, penaltyPct: 0 });
+  const after1 = computeWordRaceState({ solved: 0, needed: 5, elapsedSec: 2, paceSec: 60, penaltyPct: WRONG_ANSWER_PENALTY_PCT });
+  const after3 = computeWordRaceState({ solved: 0, needed: 5, elapsedSec: 2, paceSec: 60, penaltyPct: WRONG_ANSWER_PENALTY_PCT * 3 });
+  assert.ok(after1.rawChaser > base.rawChaser, "1 wrong answer must move monster closer");
+  assert.equal(after1.caught, false, "1 wrong answer should not immediately catch player");
+  assert.equal(after3.caught, true, "3 wrong answers at start should let the monster catch up");
 });
