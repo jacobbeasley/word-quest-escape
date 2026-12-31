@@ -33,11 +33,32 @@ function shuffle(arr) {
   return out;
 }
 
+const _bags = new Map();
+const _lastKey = new Map();
+function drawUnique(bagName, pool, keyFn = (x) => (typeof x === "string" ? x : x.word || x.text || x.answer)) {
+  let bag = _bags.get(bagName);
+  if (!bag || bag.length === 0) {
+    bag = shuffle([...pool]);
+    const prev = _lastKey.get(bagName);
+    if (bag.length > 1 && keyFn(bag[bag.length - 1]) === prev) {
+      [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+    }
+    _bags.set(bagName, bag);
+  }
+  const item = bag.pop();
+  _lastKey.set(bagName, keyFn(item));
+  return item;
+}
+
 const CVC_WORDS = [
   { word: "cat", icon: "🐱" }, { word: "dog", icon: "🐶" }, { word: "sun", icon: "☀️" },
   { word: "hat", icon: "🎩" }, { word: "pig", icon: "🐷" }, { word: "bus", icon: "🚌" },
   { word: "cup", icon: "🥤" }, { word: "bed", icon: "🛏️" }, { word: "fox", icon: "🦊" },
-  { word: "bug", icon: "🐞" }, { word: "bat", icon: "🦇" }, { word: "bee", icon: "🐝" }
+  { word: "bug", icon: "🐞" }, { word: "bat", icon: "🦇" }, { word: "bee", icon: "🐝" },
+  { word: "cow", icon: "🐮" }, { word: "hen", icon: "🐔" }, { word: "owl", icon: "🦉" },
+  { word: "box", icon: "📦" }, { word: "car", icon: "🚗" }, { word: "key", icon: "🔑" },
+  { word: "map", icon: "🗺️" }, { word: "net", icon: "🥅" }, { word: "web", icon: "🕸️" },
+  { word: "ant", icon: "🐜" }
 ];
 
 const BLEND_WORDS = [
@@ -45,7 +66,11 @@ const BLEND_WORDS = [
   { word: "star", icon: "⭐", blend: "st" }, { word: "chair", icon: "🪑", blend: "ch" },
   { word: "train", icon: "🚂", blend: "tr" }, { word: "clock", icon: "⏰", blend: "cl" },
   { word: "spoon", icon: "🥄", blend: "sp" }, { word: "snail", icon: "🐌", blend: "sn" },
-  { word: "drum", icon: "🥁", blend: "dr" }, { word: "crab", icon: "🦀", blend: "cr" }
+  { word: "drum", icon: "🥁", blend: "dr" }, { word: "crab", icon: "🦀", blend: "cr" },
+  { word: "cloud", icon: "☁️", blend: "cl" }, { word: "crown", icon: "👑", blend: "cr" },
+  { word: "truck", icon: "🚚", blend: "tr" }, { word: "shark", icon: "🦈", blend: "sh" },
+  { word: "cheese", icon: "🧀", blend: "ch" }, { word: "bread", icon: "🍞", blend: "br" },
+  { word: "plant", icon: "🪴", blend: "pl" }, { word: "grape", icon: "🍇", blend: "gr" }
 ];
 
 const MAGICE_WORDS = [
@@ -55,12 +80,21 @@ const MAGICE_WORDS = [
   { word: "bone", icon: "🦴", rhymes: ["cone", "stone", "phone"] },
   { word: "nose", icon: "👃", rhymes: ["rose", "hose", "toes"] },
   { word: "whale", icon: "🐋", rhymes: ["tail", "sail", "pail"] },
-  { word: "snake", icon: "🐍", rhymes: ["cake", "lake", "rake"] }
+  { word: "snake", icon: "🐍", rhymes: ["cake", "lake", "rake"] },
+  { word: "rose", icon: "🌹", rhymes: ["nose", "hose", "close"] },
+  { word: "cone", icon: "🍦", rhymes: ["bone", "stone", "phone"] },
+  { word: "fire", icon: "🔥", rhymes: ["tire", "wire", "higher"] },
+  { word: "globe", icon: "🌍", rhymes: ["robe", "probe", "lobe"] },
+  { word: "plane", icon: "✈️", rhymes: ["train", "rain", "crane"] },
+  { word: "dice", icon: "🎲", rhymes: ["mice", "rice", "nice"] },
+  { word: "cube", icon: "🧊", rhymes: ["tube", "rube", "lube"] }
 ];
 
 const SIGHT_WORDS = [
   "the", "said", "because", "friend", "where", "could", "people",
-  "little", "around", "through", "before", "happy", "water", "school", "again"
+  "little", "around", "through", "before", "happy", "water", "school", "again",
+  "always", "every", "together", "family", "morning", "please", "thank", "laugh",
+  "pretty", "yellow", "purple"
 ];
 
 const COMPOUNDS = [
@@ -71,7 +105,15 @@ const COMPOUNDS = [
   { a: "snow", b: "man", word: "snowman", icon: "⛄" },
   { a: "star", b: "fish", word: "starfish", icon: "⭐🐟" },
   { a: "pan", b: "cake", word: "pancake", icon: "🥞" },
-  { a: "fire", b: "truck", word: "firetruck", icon: "🚒" }
+  { a: "fire", b: "truck", word: "firetruck", icon: "🚒" },
+  { a: "back", b: "pack", word: "backpack", icon: "🎒" },
+  { a: "foot", b: "ball", word: "football", icon: "🏈" },
+  { a: "pop", b: "corn", word: "popcorn", icon: "🍿" },
+  { a: "tree", b: "house", word: "treehouse", icon: "🌳🏠" },
+  { a: "tooth", b: "brush", word: "toothbrush", icon: "🪥" },
+  { a: "lady", b: "bug", word: "ladybug", icon: "🐞" },
+  { a: "water", b: "melon", word: "watermelon", icon: "🍉" },
+  { a: "gold", b: "fish", word: "goldfish", icon: "🐠" }
 ];
 
 const SENTENCES = [
@@ -81,7 +123,16 @@ const SENTENCES = [
   { text: "Put on your warm coat when it starts to ___.", answer: "snow", wrong: ["bake", "sing", "clap"], icon: "🧥" },
   { text: "We use a sharp pencil to draw on ___.", answer: "paper", wrong: ["water", "grass", "pizza"], icon: "✏️" },
   { text: "The baker frosted a sweet birthday ___.", answer: "cake", wrong: ["rock", "boot", "bell"], icon: "🎂" },
-  { text: "A tall giraffe eats green leaves from a ___.", answer: "tree", wrong: ["boat", "hat", "rug"], icon: "🦒" }
+  { text: "A tall giraffe eats green leaves from a ___.", answer: "tree", wrong: ["boat", "hat", "rug"], icon: "🦒" },
+  { text: "Bees fly from flower to flower making sweet ___.", answer: "honey", wrong: ["bricks", "gloves", "keys"], icon: "🐝" },
+  { text: "Before you go to sleep, brush your ___.", answer: "teeth", wrong: ["bikes", "clouds", "doors"], icon: "🪥" },
+  { text: "The red train zoomed down the iron ___.", answer: "tracks", wrong: ["pillows", "bananas", "socks"], icon: "🚂" },
+  { text: "A fluffy squirrel hides acorns for the cold ___.", answer: "winter", wrong: ["pencil", "bucket", "guitar"], icon: "🐿️" },
+  { text: "We pack sandwiches and fruit in a picnic ___.", answer: "basket", wrong: ["rocket", "ladder", "helmet"], icon: "🧺" },
+  { text: "When it rains outside, open your colorful ___.", answer: "umbrella", wrong: ["toaster", "pillow", "drum"], icon: "☔" },
+  { text: "The friendly frog hopped onto a green lily ___.", answer: "pad", wrong: ["shoe", "spoon", "clock"], icon: "🐸" },
+  { text: "Astronauts ride a giant rocket into outer ___.", answer: "space", wrong: ["soup", "mud", "chalk"], icon: "🚀" },
+  { text: "You can check what time it is by looking at a ___.", answer: "clock", wrong: ["carrot", "blanket", "turtle"], icon: "⏰" }
 ];
 
 const MINI_STORIES = [
@@ -119,12 +170,61 @@ const MINI_STORIES = [
     answer: "A nest",
     wrong: ["A castle", "A rocket", "A bridge"],
     icon: "🐦"
+  },
+  {
+    text: "Nora mixed flour, eggs, and chocolate chips in a big bowl. Ten minutes later, the whole kitchen smelled sweet!",
+    question: "What was Nora baking?",
+    answer: "Cookies",
+    wrong: ["A snowman", "A kite", "A wooden boat"],
+    icon: "🍪"
+  },
+  {
+    text: "Max packed his goggles, towel, and flippers into a blue bag. He could not wait to jump into the cool water.",
+    question: "Where was Max going?",
+    answer: "Swimming",
+    wrong: ["Ice skating", "Mountain climbing", "To bed"],
+    icon: "🏊"
+  },
+  {
+    text: "At the zoo, Ben saw a tall animal with brown spots stretching its long neck to munch leaves.",
+    question: "Which animal did Ben see?",
+    answer: "A giraffe",
+    wrong: ["A penguin", "A goldfish", "A turtle"],
+    icon: "🦒"
+  },
+  {
+    text: "Lily tied a long string to her diamond-shaped toy and ran across the windy hill until it soared high.",
+    question: "What was Lily flying?",
+    answer: "A kite",
+    wrong: ["A submarine", "A bowling ball", "A chair"],
+    icon: "🪁"
+  },
+  {
+    text: "Oliver checked out three picture books and whispered quietly so other readers could focus.",
+    question: "Where was Oliver visiting?",
+    answer: "The library",
+    wrong: ["A roller coaster", "A soccer field", "A volcano"],
+    icon: "📚"
+  },
+  {
+    text: "Tiny snowflakes floated from the gray clouds. Ava put on mittens and rolled three big white snowballs.",
+    question: "What was Ava building?",
+    answer: "A snowman",
+    wrong: ["A sandcastle", "A treehouse", "A pizza"],
+    icon: "⛄"
+  },
+  {
+    text: "The little red fire engine turned on its flashing lights and zoomed to help a kitten stuck in a tree.",
+    question: "Who did the firefighters rescue?",
+    answer: "A kitten",
+    wrong: ["A shark", "A robot", "A dinosaur"],
+    icon: "🚒"
   }
 ];
 
 export function generateWordQuestion(levelId) {
   if (levelId === "cvc") {
-    const item = CVC_WORDS[Math.floor(Math.random() * CVC_WORDS.length)];
+    const item = drawUnique("cvc", CVC_WORDS);
     const distractors = shuffle(CVC_WORDS.filter((x) => x.word !== item.word)).slice(0, 3).map((x) => x.word);
     return {
       prompt: `Find the word for this picture!`,
@@ -135,7 +235,7 @@ export function generateWordQuestion(levelId) {
     };
   }
   if (levelId === "blends") {
-    const item = BLEND_WORDS[Math.floor(Math.random() * BLEND_WORDS.length)];
+    const item = drawUnique("blends", BLEND_WORDS);
     const distractors = shuffle(BLEND_WORDS.filter((x) => x.word !== item.word)).slice(0, 3).map((x) => x.word);
     return {
       prompt: `Which word matches the picture?`,
@@ -146,7 +246,7 @@ export function generateWordQuestion(levelId) {
     };
   }
   if (levelId === "magice") {
-    const item = MAGICE_WORDS[Math.floor(Math.random() * MAGICE_WORDS.length)];
+    const item = drawUnique("magice", MAGICE_WORDS);
     if (Math.random() < 0.5) {
       const rhyme = item.rhymes[0];
       const distractors = shuffle(CVC_WORDS.map((x) => x.word)).slice(0, 3);
@@ -168,7 +268,7 @@ export function generateWordQuestion(levelId) {
     };
   }
   if (levelId === "sight") {
-    const word = SIGHT_WORDS[Math.floor(Math.random() * SIGHT_WORDS.length)];
+    const word = drawUnique("sight", SIGHT_WORDS);
     const distractors = shuffle(SIGHT_WORDS.filter((w) => w !== word)).slice(0, 3);
     return {
       prompt: `Listen & tap your sight word!`,
@@ -179,7 +279,7 @@ export function generateWordQuestion(levelId) {
     };
   }
   if (levelId === "compound") {
-    const item = COMPOUNDS[Math.floor(Math.random() * COMPOUNDS.length)];
+    const item = drawUnique("compound", COMPOUNDS);
     const distractors = shuffle(COMPOUNDS.filter((x) => x.word !== item.word)).slice(0, 3).map((x) => x.word);
     return {
       prompt: `${item.a} + ${item.b} = ?`,
@@ -190,7 +290,7 @@ export function generateWordQuestion(levelId) {
     };
   }
   if (levelId === "sentences") {
-    const item = SENTENCES[Math.floor(Math.random() * SENTENCES.length)];
+    const item = drawUnique("sentences", SENTENCES);
     return {
       prompt: item.text,
       spoken: item.text.replace("___", "blank"),
@@ -199,7 +299,7 @@ export function generateWordQuestion(levelId) {
       choices: shuffle([item.answer, ...item.wrong])
     };
   }
-  const st = MINI_STORIES[Math.floor(Math.random() * MINI_STORIES.length)];
+  const st = drawUnique("stories", MINI_STORIES);
   return {
     prompt: `${st.text}\n\n❓ ${st.question}`,
     spoken: `${st.text} ${st.question}`,
