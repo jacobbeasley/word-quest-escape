@@ -1,4 +1,7 @@
-import { getTensionIntervalMs } from "./typing-engine.js";
+function getTensionIntervalMs(gapPct) {
+  const clamped = Math.max(0, Math.min(40, Number(gapPct) || 0));
+  return Math.round(240 + (clamped / 40) * 620);
+}
 
 function withAssetVersion(url) {
   const v = typeof window !== "undefined" && window.__ASSET_VERSION__;
