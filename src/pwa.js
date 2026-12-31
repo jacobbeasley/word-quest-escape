@@ -29,6 +29,24 @@ export function isIosSafari() {
   return /iPhone|iPad|iPod/i.test(ua) && !/CriOS|FxiOS|EdgiOS/i.test(ua);
 }
 
+export function isLaunchedFromArcade() {
+  if (typeof window === "undefined") return false;
+  try {
+    const params = new URLSearchParams(window.location.search || "");
+    if (params.get("from") === "arcade" || (document.referrer || "").includes("/family-quest-arcade")) {
+      window.sessionStorage?.setItem("fqa_from_arcade", "1");
+      return true;
+    }
+    return window.sessionStorage?.getItem("fqa_from_arcade") === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function canShowArcadeReturnButton() {
+  return !isRunningAsPwa() || isLaunchedFromArcade();
+}
+
 export function canShowMobileInstallButton() {
   if (isRunningAsPwa()) return false;
   if (!isMobileDevice()) return false;
@@ -64,6 +82,7 @@ function notify() {
 
 export function initPwa() {
   if (typeof window === "undefined") return;
+  isLaunchedFromArcade();
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferredPrompt = e;

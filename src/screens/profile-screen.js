@@ -6,6 +6,7 @@ import { drawHeroSprite, drawMonsterSprite, assetUrl } from "../sprites.js";
 import { createProfile, deleteProfile, selectProfile, MAX_HEARTS } from "../storage.js";
 import {
   canShowMobileInstallButton,
+  canShowArcadeReturnButton,
   hasNativeInstallPrompt,
   triggerPwaInstall,
   onPwaStateChange
@@ -209,9 +210,10 @@ export function renderProfileScreen(rootEl, ctx) {
             <p class="game-tagline">${esc(GAME_CONFIG.tagline)}</p>
             <canvas id="titleBannerCanvas" class="banner-canvas" width="520" height="76"></canvas>
             ${
-              canShowMobileInstallButton()
-                ? `<div style="margin-top:10px;display:flex;justify-content:center;">
-                     <button type="button" class="btn btn-gold btn-sm" id="btnInstallPwa">📲 Install App</button>
+              canShowMobileInstallButton() || canShowArcadeReturnButton()
+                ? `<div style="margin-top:10px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+                     ${canShowMobileInstallButton() ? `<button type="button" class="btn btn-gold btn-sm" id="btnInstallPwa">📲 Install App</button>` : ""}
+                     ${canShowArcadeReturnButton() ? `<a class="btn btn-sm" href="/family-quest-arcade/" style="text-decoration:none;">🕹️ All Apps</a>` : ""}
                    </div>`
                 : ""
             }
