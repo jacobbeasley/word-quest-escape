@@ -4,7 +4,7 @@ import { gameAudio } from "./audio.js";
  * Animated Star Accumulation & Confetti Celebration Effects.
  */
 export function launchFlyingStar(a, b, c, d, e) {
-  let startX, startY, endX, endY, onLand;
+  let startX, startY, endX, endY, onLand, targetEl = null;
   if (typeof a === "number" && typeof b === "number") {
     startX = a;
     startY = b;
@@ -13,7 +13,8 @@ export function launchFlyingStar(a, b, c, d, e) {
     onLand = typeof e === "function" ? e : typeof c === "function" ? c : null;
   } else {
     onLand = typeof c === "function" ? c : null;
-    const destRect = b && typeof b.getBoundingClientRect === "function"
+    targetEl = b && typeof b.getBoundingClientRect === "function" ? b : null;
+    const destRect = targetEl
       ? b.getBoundingClientRect()
       : { left: window.innerWidth - 120, top: 20, width: 40, height: 24 };
     startX = a ? a.left + a.width / 2 : window.innerWidth / 2;
