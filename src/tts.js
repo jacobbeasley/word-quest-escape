@@ -40,7 +40,7 @@ class GameTTS {
   }
 
   speak(text, opts = {}) {
-    if (!this.enabled || !this.isSupported() || !text) return;
+    if ((!this.enabled && !opts.force) || !this.isSupported() || !text) return;
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(String(text));
