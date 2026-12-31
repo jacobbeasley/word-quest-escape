@@ -113,7 +113,10 @@ export class GameAudio {
   }
 
   playKeyHit(streak = 1) {
-    this.tone(480 + Math.min(streak, 8) * 35, 0.08, "triangle", 0.09, 640 + Math.min(streak, 8) * 35);
+    const base = 523.25 * Math.pow(1.06, Math.min(Math.max(streak - 1, 0), 8));
+    this.tone(base, 0.09, "square", 0.075, 0, base * 1.12);
+    this.tone(base * 1.25, 0.11, "triangle", 0.11, 0.065, base * 1.5);
+    this.tone(base * 1.5, 0.14, "triangle", 0.09, 0.13);
   }
   playKeyMiss() {
     this.playKeyError();
