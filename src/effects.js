@@ -3,16 +3,28 @@ import { gameAudio } from "./audio.js";
 /**
  * Animated Star Accumulation & Confetti Celebration Effects.
  */
-export function launchFlyingStar(fromRect, targetEl, onLand) {
+export function launchFlyingStar(a, b, c, d, e) {
+  let startX, startY, endX, endY, onLand;
+  if (typeof a === "number" && typeof b === "number") {
+    startX = a;
+    startY = b;
+    endX = typeof c === "number" ? c : window.innerWidth - 100;
+    endY = typeof d === "number" ? d : 24;
+    onLand = typeof e === "function" ? e : typeof c === "function" ? c : null;
+  } else {
+    onLand = typeof c === "function" ? c : null;
+    const destRect = b && typeof b.getBoundingClientRect === "function"
+      ? b.getBoundingClientRect()
+      : { left: window.innerWidth - 120, top: 20, width: 40, height: 24 };
+    startX = a ? a.left + a.width / 2 : window.innerWidth / 2;
+    startY = a ? a.top + a.height / 2 : window.innerHeight * 0.35;
+    endX = destRect.left + destRect.width / 2;
+    endY = destRect.top + destRect.height / 2;
+  }
   if (typeof document === "undefined") {
     if (onLand) onLand();
     return;
   }
-  const destRect = targetEl ? targetEl.getBoundingClientRect() : { left: window.innerWidth - 120, top: 20, width: 40, height: 24 };
-  const startX = fromRect ? fromRect.left + fromRect.width / 2 : window.innerWidth / 2;
-  const startY = fromRect ? fromRect.top + fromRect.height / 2 : window.innerHeight * 0.35;
-  const endX = destRect.left + destRect.width / 2;
-  const endY = destRect.top + destRect.height / 2;
 
   const star = document.createElement("div");
   star.className = "flying-star";
