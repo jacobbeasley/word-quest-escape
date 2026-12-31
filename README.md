@@ -1,5 +1,7 @@
 # Word Quest Escape 📖✨
 
+![Gameplay Demo](./assets/demo.gif)
+
 An 8-bit retro RPG reading, phonics, and word-identification escape game PWA for ages 4–8!
 
 **[▶ Play Now on GitHub Pages](https://jacobbeasley.github.io/word-quest-escape/)**
