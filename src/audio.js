@@ -112,6 +112,15 @@ export class GameAudio {
     this.tone(780, 0.025, "triangle", 0.055, 0, 920);
   }
 
+  playKeyHit(streak = 1) {
+    this.tone(480 + Math.min(streak, 8) * 35, 0.08, "triangle", 0.09, 640 + Math.min(streak, 8) * 35);
+  }
+  playKeyMiss() {
+    this.playKeyError();
+  }
+  playEscapeFanfare() {
+    this.playEscapeVictory();
+  }
   playKeyError() {
     this.tone(195, 0.09, "sawtooth", 0.07, 0, 135);
   }
