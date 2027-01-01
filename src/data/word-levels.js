@@ -87,7 +87,7 @@ const MAGICE_WORDS = [
   { word: "globe", icon: "🌍", rhymes: ["robe", "probe", "lobe"] },
   { word: "plane", icon: "✈️", rhymes: ["train", "rain", "crane"] },
   { word: "dice", icon: "🎲", rhymes: ["mice", "rice", "nice"] },
-  { word: "cube", icon: "🧊", rhymes: ["tube", "rube", "lube"] }
+  { word: "cube", icon: "🧊", rhymes: ["tube", "rude", "dune"] }
 ];
 
 const SIGHT_WORDS = [
@@ -268,12 +268,24 @@ export function generateWordQuestion(levelId) {
     };
   }
   if (levelId === "sight") {
+    const SIGHT_CLUES = {
+      the: "I see ___ big dog.", said: "Mom ___ hello!", because: "I smiled ___ it is fun.",
+      friend: "You are my best ___!", where: "___ is my backpack?", could: "I wish I ___ fly!",
+      people: "Many ___ waved hello.", little: "A ___ puppy barked.", around: "We ran ___ the park.",
+      through: "Walk ___ the open door.", before: "Wash hands ___ dinner.", happy: "I feel so ___ today!",
+      water: "Drink a glass of ___.", school: "We learn new things at ___.", again: "Let's play that game ___!",
+      always: "I will ___ do my best.", every: "Brush teeth ___ morning.", together: "We read stories ___.",
+      family: "I love my ___!", morning: "The sun rises in the ___.", please: "May I have one, ___?",
+      thank: "___ you very much!", laugh: "Funny jokes make me ___.", pretty: "Look at the ___ flower!",
+      yellow: "The bright sun is ___.", purple: "Grapes are sweet and ___."
+    };
     const word = drawUnique("sight", SIGHT_WORDS);
     const distractors = shuffle(SIGHT_WORDS.filter((w) => w !== word)).slice(0, 3);
+    const clue = SIGHT_CLUES[word] || `Find the sight word!`;
     return {
-      prompt: `Listen & tap your sight word!`,
-      spoken: `Tap the word: ${word}.`,
-      visual: "🔊 Listen!",
+      prompt: `Listen & complete: "${clue}"`,
+      spoken: `Tap the word: ${word}. ${clue.replace("___", word)}`,
+      visual: "🔊 " + clue,
       answer: word,
       choices: shuffle([word, ...distractors])
     };
