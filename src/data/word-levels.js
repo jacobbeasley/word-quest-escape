@@ -248,8 +248,16 @@ export function generateWordQuestion(levelId) {
   if (levelId === "magice") {
     const item = drawUnique("magice", MAGICE_WORDS);
     if (Math.random() < 0.5) {
-      const rhyme = item.rhymes[0];
-      const distractors = shuffle(CVC_WORDS.map((x) => x.word)).slice(0, 3);
+      const rhyme = item.rhymes[Math.floor(Math.random() * item.rhymes.length)];
+      const distractorPool = MAGICE_WORDS.filter(
+        (x) =>
+          x.word.length === 4 &&
+          x.word !== item.word &&
+          x.word !== rhyme &&
+          !item.rhymes.includes(x.word) &&
+          !x.rhymes.includes(item.word)
+      ).map((x) => x.word);
+      const distractors = shuffle(distractorPool).slice(0, 3);
       return {
         prompt: `Which word rhymes with "${item.word}"?`,
         spoken: `Which word rhymes with ${item.word}?`,

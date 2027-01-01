@@ -75,3 +75,22 @@ test("wrong answers advance the monster closer and can catch the player", () => 
   assert.equal(after1.caught, false, "1 wrong answer should not immediately catch player");
   assert.equal(after3.caught, true, "3 wrong answers at start should let the monster catch up");
 });
+
+test("level 3 magice rhyme questions use 4-letter Magic-E distractors and sample varied rhymes", () => {
+  let checked = 0;
+  const rhymeAnswers = new Set();
+  for (let i = 0; i < 120; i++) {
+    const q = generateWordQuestion("magice");
+    if (q.prompt.startsWith("Which word rhymes")) {
+      checked++;
+      rhymeAnswers.add(q.answer);
+      const distractors = q.choices.filter((c) => c !== q.answer);
+      assert.equal(distractors.length, 3);
+      for (const d of distractors) {
+        assert.equal(d.length, 4, `Distractor "${d}" should be a 4-letter Magic-E word`);
+      }
+    }
+  }
+  assert.ok(checked >= 15, "Expected at least 15 rhyme questions");
+  assert.ok(rhymeAnswers.size > 14, `Expected varied rhymes beyond rhymes[0], got ${rhymeAnswers.size}`);
+});
